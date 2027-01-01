@@ -1,0 +1,34 @@
+name: Youtube playlist archive
+
+on:
+  schedule:
+    # S'exécute chaque dimanche à 12h00 UTC
+    - cron: '0 12 * * 0'
+  workflow_dispatch: # Permet de lancer l'archivage manuellement en 1 clic
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: fetching repo
+        uses: actions/checkout@v4
+
+      - name: installing python and yt-dlp
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -U yt-dlp
+
+      - name: archiving playlists
+        run: python archive.py
+
+      - name: Saving changes
+        run: |
+          git config user.name "Playlist Archive Bot"
+          git config user.email "actions@github.com"
+          git add archives/ README.md
+          git diff --staged --quiet || git commit -m "chore: mise à jour des playlists ($(date +'%Y-%m-%d'))"
+          git push
